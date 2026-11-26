@@ -100,10 +100,16 @@ library-%: ## General make for library module (e.g. make library-build, make lib
 parallel-%: ## General make for parallel module (e.g. make parallel-build, make parallel-test)
 	@make -C parallel $*
 
+##@ Hybrid (MPI and MPI + OpenMP)
+
+.PHONY: hybrid-%
+hybrid-%: ## General make for hybrid module (e.g. make hybrid-build, make hybrid-test)
+	@make -C hybrid $*
+
 ##@ Build
 
 .PHONY: build
-build: baseline-build vectorize-build blocking-build library-build parallel-build ## Compile vectorize 2D convolution program
+build: baseline-build vectorize-build blocking-build library-build parallel-build hybrid-build ## Compile vectorize 2D convolution program
 
 ##@ Run
 
@@ -114,15 +120,15 @@ run: baseline-run vectorize-run blocking-run library-run parallel-run ## Run vec
 ##@ Test
 
 .PHONY: test
-test: baseline-test vectorize-test blocking-test library-test parallel-test ## Run 2D convolution unit tests
+test: baseline-test vectorize-test blocking-test library-test parallel-test hybrid-test ## Run 2D convolution unit tests
 
 ##@ Formatting
 
 .PHONY: format
-format: baseline-format vectorize-format blocking-format library-format parallel-format ## Format all .c/.h files in every module with clang-format
+format: baseline-format vectorize-format blocking-format library-format parallel-format hybrid-format ## Format all .c/.h files in every module with clang-format
 
 .PHONY: format-check
-format-check: baseline-format-check vectorize-format-check blocking-format-check library-format-check parallel-format-check ## Check formatting of all modules without modifying files
+format-check: baseline-format-check vectorize-format-check blocking-format-check library-format-check parallel-format-check hybrid-format-check ## Check formatting of all modules without modifying files
 
 ##@ Documentation
 
