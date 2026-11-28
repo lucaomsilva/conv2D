@@ -56,6 +56,17 @@ build: ## Compile mpi_pure, hybrid_mpi_omp and their *_full variants (mpiexec -n
 	$(MPICC) $(OMP_FLAGS) $(SRC) -o $(BIN_DIR)/hybrid_mpi_omp
 	$(MPICC) $(OMP_FLAGS) -DCOMM_FULL $(SRC) -o $(BIN_DIR)/hybrid_mpi_omp_full
 
+##@ Execution & Profiling
+
+.PHONY: run
+run: ## Benchmark via scripts/hybrid_mpi.sh (reference, mpi, hybrid, full + weighted)
+	@if [ -f "$(BIN_DIR)/hybrid_mpi_omp" ]; then \
+		bash $(SCRIPTS_DIR)/hybrid_mpi.sh; \
+	else \
+		echo -e "$(RED)Error: Binary $(BIN_DIR)/hybrid_mpi_omp not found. Run 'make build' first.$(NC)"; \
+		exit 1; \
+	fi
+
 ##@ Testing & Verification
 
 .PHONY: test
