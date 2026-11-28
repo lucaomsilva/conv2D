@@ -188,12 +188,12 @@ int main(int argc, char *argv[]) {
     MPI_Allreduce(&single, &single_max, 1, MPI_DOUBLE, MPI_MAX, d.comm);
     int reps = (int)(TARGET_TIME_S / single_max) + 1;
 
-    // Measured loop: rank 0 controls perf and reads RAPL for the package
+    // Measured loop: every rank controls its own perf, rank 0 reads RAPL
     s.comm_s = s.compute_s = 0.0;
     long long e0 = -1, e1 = -1;
     MPI_Barrier(d.comm);
+    perf_control("enable");
     if (root) {
-        perf_control("enable");
         e0 = read_sysfs_ll(RAPL_DIR "/energy_uj");
     }
     MPI_Barrier(d.comm);
@@ -205,8 +205,8 @@ int main(int argc, char *argv[]) {
     double total_s = MPI_Wtime() - t0;
     if (root) {
         e1 = read_sysfs_ll(RAPL_DIR "/energy_uj");
-        perf_control("disable");
     }
+    perf_control("disable");
 
     double energy_j = -1.0;
     if (e0 >= 0 && e1 >= 0) {
