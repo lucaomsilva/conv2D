@@ -2,7 +2,7 @@
 """Compile all benchmark CSVs in docs/data/* into:
   - docs/data/compiled/all_runs.csv : every run, unified columns
   - docs/data/compiled/summary.csv  : one row per (binary, size, mode, block,
-                                      threads, schedule, places)
+                                      threads, schedule, places, ranks, weighted)
 Perf counters equal to 0 are treated as failed reads (missing), not real zeros.
 """
 import csv
@@ -17,11 +17,17 @@ OUT = os.path.join(DATA, "compiled")
 
 METRICS = ["execution_time_s", "l1_misses", "l2_misses", "l3_misses",
            "instructions", "cycles", "cpi", "mflops", "energy_joules",
-           "power_watts", "mflops_per_watt", "start_temp_c"]
+           "power_watts", "mflops_per_watt", "start_temp_c",
+           # AP3 (hybrid): per call, empty for the other modules
+           "comm_max_s", "comm_avg_s", "compute_max_s", "compute_min_s",
+           "scatter_time_s", "gather_time_s"]
+# AP3 per-rank lists (';'-joined): summary keeps the median of each rank
+RANK_LISTS = ["rank_rows", "rank_compute_s", "rank_l1_misses", "rank_l2_misses",
+              "rank_l3_misses"]
 COUNTERS = {"l1_misses", "l2_misses", "l3_misses", "instructions", "cycles", "cpi"}
 BASELINE = ("baseline_no_o3", "row")  # speedup reference, same matrix size
 KEYS = ["category", "binary_name", "matrix_size", "mode_name", "block_size",
-        "threads", "schedule", "places"]
+        "threads", "schedule", "places", "ranks", "weighted"]
 
 
 def sched(r):
@@ -50,7 +56,12 @@ def load_runs():
                     "threads": int(r["threads"]) if r.get("threads") else "",
                     "schedule": sched(r),
                     "places": r.get("places", "") or "",
+                    "ranks": int(r["ranks"]) if r.get("ranks") else "",
+                    "weighted": int(r["weighted"]) if r.get("weighted") else "",
+                    "experiment": r.get("experiment", "") or "",
                 }
+                for m in RANK_LISTS:
+                    row[m] = r.get(m, "") or ""
                 for m in METRICS:
                     v = float(r[m]) if r.get(m) not in (None, "") else None
                     if m in COUNTERS and v == 0:
@@ -76,14 +87,21 @@ def summarize(runs):
             s[f"{m}_std"] = st.stdev(vals) if len(vals) > 1 else None
             s[f"{m}_median"] = st.median(vals) if vals else None
             s[f"{m}_valid"] = len(vals)
+        s["experiment"] = rows[0]["experiment"]
+        for m in RANK_LISTS:
+            lists = [[float(v) for v in r[m].split(";")] for r in rows if r[m]]
+            s[f"{m}_median"] = (";".join(f"{st.median(c):.6g}" for c in zip(*lists))
+                                if lists else "")
         temps = [r["start_temp_c"] for r in rows if r["start_temp_c"] is not None]
         s["start_temp_c_max"] = max(temps) if temps else None
         summary.append(s)
 
-    base = {(s["matrix_size"]): s for s in summary
+    # Baseline of the same category (AP3 reruns it), else the AP1 baseline run
+    base = {(s["category"], s["matrix_size"]): s for s in summary
             if (s["binary_name"], s["mode_name"]) == BASELINE}
     for s in summary:
-        b = base.get(s["matrix_size"])
+        b = (base.get((s["category"], s["matrix_size"]))
+             or base.get(("baseline", s["matrix_size"])))
         t = s["execution_time_s_median"]
         s["speedup_vs_baseline"] = (b["execution_time_s_median"] / t) if b and t else None
         e = s["energy_joules_median"]
@@ -95,13 +113,14 @@ def summarize(runs):
     for s in summary:
         b = t1.get((s["binary_name"], s["matrix_size"], s["schedule"], s["places"]))
         t = s["execution_time_s_median"]
-        ok = s["threads"] != "" and b and t
+        ok = s["threads"] != "" and s["ranks"] == "" and b and t
         s["speedup_vs_t1"] = (b["execution_time_s_median"] / t) if ok else None
         s["parallel_efficiency"] = (s["speedup_vs_t1"] / s["threads"]) if ok else None
 
     summary.sort(key=lambda s: (s["matrix_size"], s["category"], s["binary_name"],
                                 s["mode_name"], int(s["block_size"] or 0),
-                                s["places"], s["schedule"], s["threads"] or 0))
+                                s["places"], s["schedule"], s["ranks"] or 0,
+                                s["threads"] or 0, s["weighted"] or 0))
     return summary
 
 
