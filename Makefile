@@ -54,7 +54,7 @@ check/analysis-tools:
 	fi
 
 .PHONY: analysis
-analysis: analysis/ap1 analysis/ap2 ## Compile the data and make the tables and graphs of AP1 and AP2
+analysis: analysis/ap1 analysis/ap2 analysis/ap3 ## Compile the data and make the tables and graphs of AP1, AP2 and AP3
 
 .PHONY: analysis/data
 analysis/data: check/analysis-tools ## Merge all benchmark CSVs into docs/data/compiled/
@@ -69,6 +69,11 @@ analysis/ap1: analysis/data ## AP1 tables (docs/report/ap1/resume.md) and graphs
 analysis/ap2: analysis/data ## AP2 tables (docs/report/ap2/resume.md) and graphs (docs/report/ap2/figures/)
 	$(PYTHON) $(ANALYSIS_DIR)/ap2_compare.py
 	$(PYTHON) $(ANALYSIS_DIR)/ap2_plots.py
+
+.PHONY: analysis/ap3
+analysis/ap3: analysis/data ## AP3 tables (docs/report/ap3/resume.md) and graphs (docs/report/ap3/figures/)
+	$(PYTHON) $(ANALYSIS_DIR)/ap3_compare.py
+	$(PYTHON) $(ANALYSIS_DIR)/ap3_plots.py
 
 ##@ Baseline
 
