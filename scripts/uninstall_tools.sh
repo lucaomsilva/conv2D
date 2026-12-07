@@ -10,11 +10,13 @@ if ! command -v dnf &> /dev/null; then
 fi
 
 # Uninstall DNF Packages
-echo "Uninstalling perf, powercap, OpenCV, and likwid..."
+echo "Uninstalling perf, powercap, OpenCV, MPICH and likwid..."
 sudo dnf remove -y \
     perf \
     powercap-utils \
     opencv-devel \
+    mpich \
+    mpich-devel \
     likwid \
     likwid-devel 2>/dev/null || true
 

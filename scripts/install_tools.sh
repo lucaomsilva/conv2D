@@ -28,6 +28,10 @@ sudo dnf install -y --disablerepo="*lionheartp*" --skip-unavailable \
     powercap \
     opencv-devel || echo "Note: Some optional profiling packages skipped."
 
+# MPI (AP3): binaries in /usr/lib64/mpich/bin
+echo "Installing MPICH..."
+sudo dnf install -y mpich mpich-devel
+
 # Optional: Try installing likwid if available in repos
 sudo dnf install -y likwid likwid-devel 2>/dev/null || echo "LIKWID not in standard repos; can be compiled from source if needed."
 

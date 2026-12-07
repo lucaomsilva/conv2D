@@ -12,8 +12,14 @@ REPORT = os.path.join(ROOT, "docs", "report", "ap1")
 FIGURES = os.path.join(REPORT, "figures")
 REPORT_AP2 = os.path.join(ROOT, "docs", "report", "ap2")
 FIGURES_AP2 = os.path.join(REPORT_AP2, "figures")
+REPORT_AP3 = os.path.join(ROOT, "docs", "report", "ap3")
+FIGURES_AP3 = os.path.join(REPORT_AP3, "figures")
 AP2_CATEGORY = "parallel"
-TEXT_FIELDS = ("category", "binary_name", "mode_name", "schedule", "places")
+AP3_CATEGORY = "hybrid"
+TEXT_FIELDS = ("category", "binary_name", "mode_name", "schedule", "places",
+               "experiment", "rank_rows_median", "rank_compute_s_median",
+               "rank_l1_misses_median", "rank_l2_misses_median",
+               "rank_l3_misses_median")
 SIZES = [1024, 2048, 4096]
 
 # Label for each implementation: (binary_name, mode_name) -> label.
@@ -44,12 +50,17 @@ def load_ap2():
     return [r for r in read_rows() if r["category"] == AP2_CATEGORY]
 
 
+def load_ap3():
+    """Return the AP3 rows (docs/data/hybrid/) with float metrics."""
+    return [r for r in read_rows() if r["category"] == AP3_CATEGORY]
+
+
 def load():
     """Return a dict: (binary, size, mode, block) -> row with float metrics (AP1 only)."""
     data = {}
     with open(SUMMARY, newline="") as f:
         for r in csv.DictReader(f):
-            if r["category"] == AP2_CATEGORY:
+            if r["category"] in (AP2_CATEGORY, AP3_CATEGORY):
                 continue
             key = (r["binary_name"], int(r["matrix_size"]), r["mode_name"],
                    int(r["block_size"] or 0))
